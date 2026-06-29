@@ -1,0 +1,4 @@
+gpu_name,gpu_generation,vram_gb,cuda_cores,memory_bus_bits,memory_bandwidth_gbps,tdp_watts,tensor_cores,model_family,model_size_b,is_moe,active_parameters_b,quantization,backend,context_length,prompt_tokens,generated_tokens,tokens_per_second,measurement_type,cuda_runtime_version,nvidia_driver_version,backend_version,os_name,source,is_placeholder
+RTX 3060,Ampere,12,3584,192,360,170,yes,LLaMA,8,no,8,Q4,llama.cpp CUDA,4096,512,256,45.2,generation,,,,,placeholder,True
+RTX 3090,Ampere,24,10496,384,936,350,yes,LLaMA,8,no,8,Q4,llama.cpp CUDA,4096,512,256,90.5,generation,,,,,placeholder,True
+RTX 4090,Ada,24,16384,384,1008,450,yes,LLaMA,8,no,8,Q4,llama.cpp CUDA,4096,512,256,140.8,generation,,,,,placeholder,True
