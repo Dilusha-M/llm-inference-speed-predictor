@@ -1,7 +1,8 @@
 {
-  "selected_model_name": "GradientBoostingRegressor",
-  "selected_split_type": "unseen_gpu",
-  "features_used": {
+  "dataset_mode": "combined_nvidia",
+  "selected_model_name": "RandomForestRegressor",
+  "selected_split_type": "unseen_gpu_split",
+  "selected_features": {
     "numeric": [
       "vram_gb",
       "cuda_cores",
@@ -10,31 +11,38 @@
       "tdp_watts",
       "model_size_b",
       "active_parameters_b",
-      "context_length"
+      "cpu_cores",
+      "system_ram_gb"
     ],
     "categorical": [
       "gpu_generation",
-      "quantization"
+      "tensor_cores",
+      "model_family",
+      "is_moe",
+      "quantization",
+      "backend",
+      "workload"
     ],
     "excluded": [
       "gpu_name",
       "source",
-      "model_family",
-      "backend",
+      "permalink",
+      "received_at",
+      "model_name_raw",
+      "measurement_type",
+      "is_placeholder",
+      "skip_from_training",
+      "skip_reason",
+      "tokens_per_second",
       "cuda_runtime_version",
       "nvidia_driver_version",
       "backend_version",
-      "os_name",
-      "is_placeholder",
-      "measurement_type",
-      "tokens_per_second",
-      "tensor_cores",
-      "is_moe",
-      "prompt_tokens",
-      "generated_tokens"
+      "os_name"
     ]
   },
   "target": "tokens_per_second",
-  "training_row_count": 139,
-  "note": "The target is generation tokens per second, and the dataset is based on one public benchmark source."
+  "training_row_count": 301,
+  "excluded_row_count": 1,
+  "note": "Target is decode/generation tokens per second.",
+  "limitation": "The combined dataset merges a controlled XiongjieDai benchmark source with an LLM-speed NVIDIA benchmark source, so benchmark methodology differences may affect cross-source generalization."
 }

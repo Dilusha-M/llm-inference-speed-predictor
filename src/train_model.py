@@ -1,6 +1,9 @@
-from pathlib import Path
+from __future__ import annotations
+
+import argparse
 import json
 import os
+from pathlib import Path
 
 import joblib
 
@@ -11,6 +14,7 @@ import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
@@ -20,7 +24,25 @@ from sklearn.tree import DecisionTreeRegressor
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DATASET_PATH = PROJECT_ROOT / "data" / "processed" / "llm_gpu_tps_dataset.csv"
+DATASET_PATHS = {
+    "controlled_xiongjiedai": PROJECT_ROOT
+    / "data"
+    / "processed"
+    / "llm_gpu_tps_dataset.csv",
+    "llm_speed_nvidia": PROJECT_ROOT
+    / "data"
+    / "processed"
+    / "llm_speed_nvidia_standardized.csv",
+    "combined_nvidia": PROJECT_ROOT
+    / "data"
+    / "processed"
+    / "combined_nvidia_decode_dataset.csv",
+}
+DATASET_ALIASES = {
+    "old": "controlled_xiongjiedai",
+    "llm_speed": "llm_speed_nvidia",
+    "combined": "combined_nvidia",
+}
 MODELS_DIR = PROJECT_ROOT / "models"
 IMAGES_DIR = PROJECT_ROOT / "images"
 MODEL_PATH = MODELS_DIR / "final_model.pkl"
@@ -30,6 +52,7 @@ COMPARISON_RESULTS_PATH = (
 )
 ACTUAL_VS_PREDICTED_PATH = IMAGES_DIR / "actual_vs_predicted.png"
 MODEL_COMPARISON_PATH = IMAGES_DIR / "model_comparison.png"
+MODEL_COMPARISON_CLEAN_PATH = IMAGES_DIR / "model_comparison_clean.png"
 RESIDUAL_PLOT_PATH = IMAGES_DIR / "residual_plot.png"
 
 TARGET = "tokens_per_second"
@@ -41,36 +64,50 @@ NUMERIC_FEATURES = [
     "tdp_watts",
     "model_size_b",
     "active_parameters_b",
-    "context_length",
+    "cpu_cores",
+    "system_ram_gb",
 ]
 CATEGORICAL_FEATURES = [
     "gpu_generation",
+    "tensor_cores",
+    "model_family",
+    "is_moe",
     "quantization",
+    "backend",
+    "workload",
 ]
 FEATURE_COLUMNS = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 EXCLUDED_FEATURE_COLUMNS = [
     "gpu_name",
     "source",
-    "model_family",
-    "backend",
+    "permalink",
+    "received_at",
+    "model_name_raw",
+    "measurement_type",
+    "is_placeholder",
+    "skip_from_training",
+    "skip_reason",
+    "tokens_per_second",
     "cuda_runtime_version",
     "nvidia_driver_version",
     "backend_version",
     "os_name",
-    "is_placeholder",
-    "measurement_type",
-    "tokens_per_second",
-    "tensor_cores",
-    "is_moe",
-    "prompt_tokens",
-    "generated_tokens",
 ]
-REQUIRED_COLUMNS = sorted(
+REQUIRED_GPU_SPEC_COLUMNS = [
+    "vram_gb",
+    "cuda_cores",
+    "memory_bandwidth_gbps",
+    "tdp_watts",
+]
+REQUIRED_TRAINING_COLUMNS = sorted(
     {
         TARGET,
         "gpu_name",
         "measurement_type",
         "is_placeholder",
+        "source",
+        "model_size_b",
+        "active_parameters_b",
         *FEATURE_COLUMNS,
     }
 )
@@ -86,39 +123,104 @@ def make_one_hot_encoder() -> OneHotEncoder:
         return OneHotEncoder(handle_unknown="ignore", sparse=False)
 
 
-def load_training_data() -> pd.DataFrame:
-    if not DATASET_PATH.exists():
+def make_numeric_imputer() -> SimpleImputer:
+    try:
+        return SimpleImputer(strategy="median", keep_empty_features=True)
+    except TypeError:
+        return SimpleImputer(strategy="median")
+
+
+def placeholder_mask(values: pd.Series) -> pd.Series:
+    return values.astype(str).str.strip().str.lower().isin(["true", "1", "yes", "y"])
+
+
+def canonical_dataset_mode(dataset_mode: str) -> str:
+    return DATASET_ALIASES.get(dataset_mode, dataset_mode)
+
+
+def standardize_controlled_xiongjiedai_for_training(data: pd.DataFrame) -> pd.DataFrame:
+    standardized = data.copy()
+    if "workload" not in standardized:
+        standardized["workload"] = "llama-bench-generation"
+    if "cpu_cores" not in standardized:
+        standardized["cpu_cores"] = pd.NA
+    if "system_ram_gb" not in standardized:
+        standardized["system_ram_gb"] = pd.NA
+    if "source" not in standardized:
+        standardized["source"] = "XiongjieDai/GPU-Benchmarks-on-LLM-Inference"
+    return standardized
+
+
+def load_training_data(dataset_mode: str) -> tuple[pd.DataFrame, int]:
+    dataset_mode = canonical_dataset_mode(dataset_mode)
+    dataset_path = DATASET_PATHS[dataset_mode]
+    if not dataset_path.exists():
         raise FileNotFoundError(
-            f"Processed dataset not found: {DATASET_PATH}. Run python src/data_prep.py first."
+            f"Processed dataset not found: {dataset_path}. "
+            "Run the matching import/build command first."
         )
 
-    data = pd.read_csv(DATASET_PATH)
-    missing_columns = [column for column in REQUIRED_COLUMNS if column not in data.columns]
+    data = pd.read_csv(dataset_path)
+    raw_row_count = len(data)
+    if dataset_mode == "controlled_xiongjiedai":
+        data = standardize_controlled_xiongjiedai_for_training(data)
+
+    missing_columns = [
+        column for column in REQUIRED_TRAINING_COLUMNS if column not in data.columns
+    ]
     if missing_columns:
         raise ValueError(
-            "Processed dataset is missing required columns: "
-            + ", ".join(missing_columns)
+            "Dataset is missing required columns: " + ", ".join(missing_columns)
         )
 
     data[TARGET] = pd.to_numeric(data[TARGET], errors="coerce")
     for column in NUMERIC_FEATURES:
         data[column] = pd.to_numeric(data[column], errors="coerce")
-    data["is_placeholder"] = data["is_placeholder"].astype(str).str.lower().isin(
-        ["true", "1", "yes", "y"]
-    )
 
+    data["is_placeholder"] = placeholder_mask(data["is_placeholder"])
     generation_mask = (
         data["measurement_type"].astype(str).str.strip().str.lower() == "generation"
     )
-    training_data = data[generation_mask & ~data["is_placeholder"] & data[TARGET].notna()]
-    return training_data.copy()
+    required_gpu_specs_mask = data[REQUIRED_GPU_SPEC_COLUMNS].notna().all(axis=1)
+    if "skip_from_training" in data.columns:
+        skip_from_training_mask = placeholder_mask(data["skip_from_training"])
+    else:
+        skip_from_training_mask = pd.Series(False, index=data.index)
+
+    training_data = data[
+        generation_mask
+        & ~data["is_placeholder"]
+        & ~skip_from_training_mask
+        & data[TARGET].notna()
+        & required_gpu_specs_mask
+        & data["model_size_b"].notna()
+        & data["active_parameters_b"].notna()
+    ].copy()
+
+    for column in CATEGORICAL_FEATURES:
+        training_data[column] = (
+            training_data[column].astype("string").fillna("unknown").replace("", "unknown")
+        )
+    return training_data, raw_row_count - len(training_data)
 
 
 def build_pipeline(model) -> Pipeline:
+    numeric_pipeline = Pipeline(
+        steps=[
+            ("imputer", make_numeric_imputer()),
+            ("scaler", StandardScaler()),
+        ]
+    )
+    categorical_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", make_one_hot_encoder()),
+        ]
+    )
     preprocessor = ColumnTransformer(
         transformers=[
-            ("numeric", StandardScaler(), NUMERIC_FEATURES),
-            ("categorical", make_one_hot_encoder(), CATEGORICAL_FEATURES),
+            ("numeric", numeric_pipeline, NUMERIC_FEATURES),
+            ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),
         ]
     )
     return Pipeline(steps=[("preprocessor", preprocessor), ("model", model)])
@@ -142,7 +244,7 @@ def create_random_split(data: pd.DataFrame) -> dict[str, object]:
         data.index, test_size=TEST_SIZE, random_state=RANDOM_STATE
     )
     return {
-        "split_type": "random",
+        "split_type": "random_split",
         "train_index": train_index,
         "test_index": test_index,
     }
@@ -165,11 +267,59 @@ def create_unseen_gpu_split(data: pd.DataFrame) -> dict[str, object] | None:
         return None
 
     return {
-        "split_type": "unseen_gpu",
+        "split_type": "unseen_gpu_split",
         "train_index": train_index,
         "test_index": test_index,
         "held_out_gpus": sorted(test_gpu_set),
     }
+
+
+def short_source_name(source: str) -> str:
+    if source == "llm-speed":
+        return "llm_speed"
+    if "XiongjieDai" in source:
+        return "xiongjiedai"
+    return reformat_source_label(source)
+
+
+def reformat_source_label(source: str) -> str:
+    return (
+        source.lower()
+        .replace("/", "_")
+        .replace("-", "_")
+        .replace(" ", "_")
+        .replace(".", "_")
+    )[:40]
+
+
+def create_source_splits(data: pd.DataFrame) -> list[dict[str, object]]:
+    sources = sorted(data["source"].dropna().astype(str).unique().tolist())
+    if len(sources) < 2:
+        print("Source split is not meaningful; fewer than two sources are present.")
+        return []
+
+    splits = []
+    for train_source in sources:
+        for test_source in sources:
+            if train_source == test_source:
+                continue
+            train_index = data.index[data["source"].astype(str) == train_source]
+            test_index = data.index[data["source"].astype(str) == test_source]
+            if len(train_index) == 0 or len(test_index) == 0:
+                continue
+            splits.append(
+                {
+                    "split_type": (
+                        f"source_split_{short_source_name(train_source)}_to_"
+                        f"{short_source_name(test_source)}"
+                    ),
+                    "train_index": train_index,
+                    "test_index": test_index,
+                    "train_source": train_source,
+                    "test_source": test_source,
+                }
+            )
+    return splits
 
 
 def rmse(y_true: pd.Series, y_pred: np.ndarray) -> float:
@@ -236,14 +386,20 @@ def save_actual_vs_predicted_plot(y_true: pd.Series, y_pred: np.ndarray) -> None
     plt.plot([min_value, max_value], [min_value, max_value], linestyle="--")
     plt.xlabel("Actual tokens per second")
     plt.ylabel("Predicted tokens per second")
-    plt.title("Actual vs Predicted Generation Tokens per Second")
+    plt.title("Actual vs Predicted Decode Tokens per Second")
     plt.tight_layout()
     plt.savefig(ACTUAL_VS_PREDICTED_PATH, dpi=150)
     plt.close()
 
 
-def save_model_comparison_plot(results: pd.DataFrame) -> None:
+def save_model_comparison_plot(
+    results: pd.DataFrame,
+    output_path: Path = MODEL_COMPARISON_PATH,
+) -> None:
     plot_data = results.copy()
+    if plot_data.empty:
+        print(f"No model comparison rows to plot for: {output_path}")
+        return
     plot_data["label"] = plot_data["split_type"] + "\n" + plot_data["model_name"]
     plt.figure(figsize=(12, 6))
     plt.bar(plot_data["label"], plot_data["MAE"])
@@ -252,8 +408,15 @@ def save_model_comparison_plot(results: pd.DataFrame) -> None:
     plt.title("Model Comparison by MAE")
     plt.xticks(rotation=45, ha="right")
     plt.tight_layout()
-    plt.savefig(MODEL_COMPARISON_PATH, dpi=150)
+    plt.savefig(output_path, dpi=150)
     plt.close()
+
+
+def save_clean_model_comparison_plot(results: pd.DataFrame) -> None:
+    clean_results = results[
+        results["split_type"].isin(["random_split", "unseen_gpu_split"])
+    ].copy()
+    save_model_comparison_plot(clean_results, MODEL_COMPARISON_CLEAN_PATH)
 
 
 def save_residual_plot(y_true: pd.Series, y_pred: np.ndarray) -> None:
@@ -261,7 +424,7 @@ def save_residual_plot(y_true: pd.Series, y_pred: np.ndarray) -> None:
     plt.figure(figsize=(7, 5))
     plt.scatter(y_pred, residuals, alpha=0.8)
     plt.axhline(0, linestyle="--")
-    plt.xlabel("Predicted generation tokens per second")
+    plt.xlabel("Predicted decode tokens per second")
     plt.ylabel("Residual")
     plt.title("Residual Plot")
     plt.tight_layout()
@@ -270,30 +433,39 @@ def save_residual_plot(y_true: pd.Series, y_pred: np.ndarray) -> None:
 
 
 def select_best_result(results: pd.DataFrame) -> pd.Series:
-    unseen_gpu_results = results[results["split_type"] == "unseen_gpu"]
+    unseen_gpu_results = results[results["split_type"] == "unseen_gpu_split"]
     if not unseen_gpu_results.empty:
         return unseen_gpu_results.sort_values("MAE", ascending=True).iloc[0]
+    random_results = results[results["split_type"] == "random_split"]
+    if not random_results.empty:
+        return random_results.sort_values("MAE", ascending=True).iloc[0]
     return results.sort_values("MAE", ascending=True).iloc[0]
 
 
 def save_metadata(
+    dataset_mode: str,
     selected_model_name: str,
     selected_split_type: str,
     training_row_count: int,
+    excluded_row_count: int,
 ) -> None:
     metadata = {
+        "dataset_mode": dataset_mode,
         "selected_model_name": selected_model_name,
         "selected_split_type": selected_split_type,
-        "features_used": {
+        "selected_features": {
             "numeric": NUMERIC_FEATURES,
             "categorical": CATEGORICAL_FEATURES,
             "excluded": EXCLUDED_FEATURE_COLUMNS,
         },
         "target": TARGET,
         "training_row_count": training_row_count,
-        "note": (
-            "The target is generation tokens per second, and the dataset is based "
-            "on one public benchmark source."
+        "excluded_row_count": excluded_row_count,
+        "note": "Target is decode/generation tokens per second.",
+        "limitation": (
+            "The combined dataset merges a controlled XiongjieDai benchmark source "
+            "with an LLM-speed NVIDIA benchmark source, so benchmark methodology "
+            "differences may affect cross-source generalization."
         ),
     }
     METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
@@ -306,8 +478,9 @@ def train_final_model(data: pd.DataFrame, model_name: str) -> Pipeline:
     return pipeline
 
 
-def train_and_compare() -> pd.DataFrame | None:
-    data = load_training_data()
+def train_and_compare(dataset_mode: str = "combined_nvidia") -> pd.DataFrame | None:
+    dataset_mode = canonical_dataset_mode(dataset_mode)
+    data, excluded_row_count = load_training_data(dataset_mode)
 
     if len(data) < MIN_ROWS_FOR_TRAINING:
         print("Not enough verified benchmark rows for training.")
@@ -327,6 +500,9 @@ def train_and_compare() -> pd.DataFrame | None:
         splits.append(unseen_gpu_split)
     else:
         print("Unseen-GPU split failed; final selection will fall back to random split.")
+
+    if dataset_mode == "combined_nvidia":
+        splits.extend(create_source_splits(data))
 
     results = []
     predictions_by_key = {}
@@ -351,27 +527,46 @@ def train_and_compare() -> pd.DataFrame | None:
     final_pipeline = train_final_model(data, selected_model_name)
     joblib.dump(final_pipeline, MODEL_PATH)
     save_metadata(
+        dataset_mode=dataset_mode,
         selected_model_name=selected_model_name,
         selected_split_type=selected_split_type,
         training_row_count=len(data),
+        excluded_row_count=excluded_row_count,
     )
     save_model_comparison_plot(results_df)
+    save_clean_model_comparison_plot(results_df)
     save_actual_vs_predicted_plot(best_y_test, best_predictions)
     save_residual_plot(best_y_test, best_predictions)
 
     print("Model comparison:")
     print(results_df.to_string(index=False))
-    print(f"\nSelected split: {selected_split_type}")
+    print(f"\nDataset mode: {dataset_mode}")
+    print(f"Selected split: {selected_split_type}")
     print(f"Selected model: {selected_model_name}")
+    print(f"Training rows: {len(data)}")
+    print(f"Excluded rows: {excluded_row_count}")
     print(f"Saved model to: {MODEL_PATH}")
     print(f"Saved metadata to: {METADATA_PATH}")
     print(f"Saved comparison results to: {COMPARISON_RESULTS_PATH}")
     print(f"Saved plot to: {MODEL_COMPARISON_PATH}")
+    print(f"Saved plot to: {MODEL_COMPARISON_CLEAN_PATH}")
     print(f"Saved plot to: {ACTUAL_VS_PREDICTED_PATH}")
     print(f"Saved plot to: {RESIDUAL_PLOT_PATH}")
 
     return results_df
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--dataset",
+        choices=sorted(set(DATASET_PATHS) | set(DATASET_ALIASES)),
+        default="combined_nvidia",
+        help="Dataset mode to train on.",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    train_and_compare()
+    args = parse_args()
+    train_and_compare(dataset_mode=args.dataset)
