@@ -1,0 +1,2 @@
+gpu_name,model_family,model_size_b,active_parameters_b,is_moe,quantization,backend,context_length,prompt_tokens,generated_tokens,tokens_per_second,measurement_type,cuda_runtime_version,nvidia_driver_version,backend_version,os_name,source,is_placeholder
+RTX 3060,LLaMA,8,8,no,Q4,llama.cpp CUDA,4096,512,256,45.2,generation,,,,,placeholder,true
