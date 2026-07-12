@@ -6,6 +6,7 @@ Technical project for a regression system that predicts local LLM generation spe
 
 ```text
 data/raw/                         Raw GPU and benchmark CSV files
+data/presets/                     GPU and model preset CSV files for the app
 data/processed/                   Generated processed dataset
 images/                           Generated plots
 models/                           Trained model artifact
@@ -13,6 +14,7 @@ notebook/                         Technical notebook
 src/import_llm_speed_benchmarks.py Import LLM-speed NVIDIA runs.csv data
 src/build_combined_dataset.py      Build combined NVIDIA decode-speed dataset
 src/data_prep.py                  Merge and validate raw CSV data
+src/validate_presets.py           Validate app preset CSV files
 src/train_model.py                Train and compare regression pipelines
 app.py                            Streamlit prediction app
 ```
@@ -65,8 +67,14 @@ python src/train_model.py --dataset combined_nvidia
 ## Streamlit app
 
 ```bash
+python src/validate_presets.py
+python src/train_model.py --dataset combined_nvidia
 streamlit run app.py
 ```
+
+GPU presets are convenience inputs only. Users can adjust all hardware values after selecting a preset.
+
+Predictions for GPUs not represented in training data should be interpreted cautiously.
 
 ## Data note
 

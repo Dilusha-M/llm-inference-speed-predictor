@@ -1,0 +1,88 @@
+gpu_name,gpu_generation,gpu_segment,is_laptop,vram_gb,cuda_cores,memory_bus_bits,memory_bandwidth_gbps,tdp_watts,tensor_cores,notes
+GTX 1050 Ti 4GB,Pascal,GeForce,false,4,768,128,112,75,no,
+GTX 1060 6GB,Pascal,GeForce,false,6,1280,192,192,120,no,
+GTX 1070 8GB,Pascal,GeForce,false,8,1920,256,256,150,no,
+GTX 1070 Ti 8GB,Pascal,GeForce,false,8,2432,256,256,180,no,
+GTX 1080 8GB,Pascal,GeForce,false,8,2560,256,320,180,no,
+GTX 1080 Ti 11GB,Pascal,GeForce,false,11,3584,352,484,250,no,
+TITAN X Pascal 12GB,Pascal,Titan,false,12,3584,384,480,250,no,
+TITAN Xp 12GB,Pascal,Titan,false,12,3840,384,548,250,no,
+GTX 1650 4GB,Turing,GeForce,false,4,896,128,128,75,no,
+GTX 1650 Super 4GB,Turing,GeForce,false,4,1280,128,192,100,no,
+GTX 1660 6GB,Turing,GeForce,false,6,1408,192,192,120,no,
+GTX 1660 Super 6GB,Turing,GeForce,false,6,1408,192,336,125,no,
+GTX 1660 Ti 6GB,Turing,GeForce,false,6,1536,192,288,120,no,
+RTX 2060 6GB,Turing,GeForce,false,6,1920,192,336,160,yes,
+RTX 2060 12GB,Turing,GeForce,false,12,2176,192,336,184,yes,
+RTX 2060 Super 8GB,Turing,GeForce,false,8,2176,256,448,175,yes,
+RTX 2070 8GB,Turing,GeForce,false,8,2304,256,448,175,yes,
+RTX 2070 Super 8GB,Turing,GeForce,false,8,2560,256,448,215,yes,
+RTX 2080 8GB,Turing,GeForce,false,8,2944,256,448,215,yes,
+RTX 2080 Super 8GB,Turing,GeForce,false,8,3072,256,496,250,yes,
+RTX 2080 Ti 11GB,Turing,GeForce,false,11,4352,352,616,250,yes,
+TITAN RTX 24GB,Turing,Titan,false,24,4608,384,672,280,yes,
+RTX 3050 6GB,Ampere,GeForce,false,6,2304,96,168,70,yes,
+RTX 3050 8GB,Ampere,GeForce,false,8,2560,128,224,130,yes,
+RTX 3060 8GB,Ampere,GeForce,false,8,3584,128,240,170,yes,
+RTX 3060 12GB,Ampere,GeForce,false,12,3584,192,360,170,yes,
+RTX 3060 Ti 8GB,Ampere,GeForce,false,8,4864,256,448,200,yes,
+RTX 3070 8GB,Ampere,GeForce,false,8,5888,256,448,220,yes,
+RTX 3070 Ti 8GB,Ampere,GeForce,false,8,6144,256,608,290,yes,
+RTX 3080 10GB,Ampere,GeForce,false,10,8704,320,760,320,yes,
+RTX 3080 12GB,Ampere,GeForce,false,12,8960,384,912,350,yes,
+RTX 3080 Ti 12GB,Ampere,GeForce,false,12,10240,384,912,350,yes,
+RTX 3090 24GB,Ampere,GeForce,false,24,10496,384,936,350,yes,
+RTX 3090 Ti 24GB,Ampere,GeForce,false,24,10752,384,1008,450,yes,
+RTX A2000 6GB,Ampere,RTX Professional,false,6,3328,192,288,70,yes,
+RTX A2000 12GB,Ampere,RTX Professional,false,12,3328,192,288,70,yes,
+RTX A4000 16GB,Ampere,RTX Professional,false,16,6144,256,448,140,yes,
+RTX A4500 20GB,Ampere,RTX Professional,false,20,7168,320,640,200,yes,
+RTX A5000 24GB,Ampere,RTX Professional,false,24,8192,384,768,230,yes,
+RTX A6000 48GB,Ampere,RTX Professional,false,48,10752,384,768,300,yes,
+A10 24GB,Ampere,Data Center,false,24,9216,384,600,150,yes,
+A40 48GB,Ampere,Data Center,false,48,10752,384,696,300,yes,
+A100 PCIe 40GB,Ampere,Data Center,false,40,6912,5120,1555,250,yes,
+A100 PCIe 80GB,Ampere,Data Center,false,80,6912,5120,1935,300,yes,
+A100 SXM 80GB,Ampere,Data Center,false,80,6912,5120,2039,400,yes,
+RTX 4060 8GB,Ada,GeForce,false,8,3072,128,272,115,yes,
+RTX 4060 Ti 8GB,Ada,GeForce,false,8,4352,128,288,160,yes,
+RTX 4060 Ti 16GB,Ada,GeForce,false,16,4352,128,288,165,yes,
+RTX 4070 12GB,Ada,GeForce,false,12,5888,192,504,200,yes,
+RTX 4070 Super 12GB,Ada,GeForce,false,12,7168,192,504,220,yes,
+RTX 4070 Ti 12GB,Ada,GeForce,false,12,7680,192,504,285,yes,
+RTX 4070 Ti Super 16GB,Ada,GeForce,false,16,8448,256,672,285,yes,
+RTX 4080 16GB,Ada,GeForce,false,16,9728,256,717,320,yes,
+RTX 4080 Super 16GB,Ada,GeForce,false,16,10240,256,736,320,yes,
+RTX 4090 24GB,Ada,GeForce,false,24,16384,384,1008,450,yes,
+RTX 2000 Ada 16GB,Ada,RTX Professional,false,16,2816,128,224,70,yes,
+RTX 4000 Ada 20GB,Ada,RTX Professional,false,20,6144,160,360,130,yes,
+RTX 4500 Ada 24GB,Ada,RTX Professional,false,24,7680,192,432,210,yes,
+RTX 5000 Ada 32GB,Ada,RTX Professional,false,32,12800,256,576,250,yes,
+RTX 6000 Ada 48GB,Ada,RTX Professional,false,48,18176,384,960,300,yes,
+L4 24GB,Ada,Data Center,false,24,7424,192,300,72,yes,
+L40 48GB,Ada,Data Center,false,48,18176,384,864,300,yes,
+L40S 48GB,Ada,Data Center,false,48,18176,384,864,350,yes,
+RTX 5060 8GB,Blackwell,GeForce,false,8,3840,128,448,145,yes,Conservative preset; verify vendor specs.
+RTX 5060 Ti 8GB,Blackwell,GeForce,false,8,4608,128,448,180,yes,Conservative preset; verify vendor specs.
+RTX 5060 Ti 16GB,Blackwell,GeForce,false,16,4608,128,448,180,yes,Conservative preset; verify vendor specs.
+RTX 5070 12GB,Blackwell,GeForce,false,12,6144,192,672,250,yes,Conservative preset; verify vendor specs.
+RTX 5070 Ti 16GB,Blackwell,GeForce,false,16,8960,256,896,300,yes,Conservative preset; verify vendor specs.
+RTX 5080 16GB,Blackwell,GeForce,false,16,10752,256,960,360,yes,Conservative preset; verify vendor specs.
+RTX 5090 32GB,Blackwell,GeForce,false,32,21760,512,1792,575,yes,
+RTX PRO 4000 Blackwell,Blackwell,RTX Professional,false,24,8960,192,672,200,yes,Conservative preset; verify vendor specs.
+RTX PRO 4500 Blackwell,Blackwell,RTX Professional,false,32,10496,256,896,250,yes,Conservative preset; verify vendor specs.
+RTX PRO 5000 Blackwell,Blackwell,RTX Professional,false,48,14336,384,1344,300,yes,Conservative preset; verify vendor specs.
+RTX PRO 6000 Blackwell 96GB,Blackwell,RTX Professional,false,96,24064,512,1792,600,yes,Conservative preset; verify vendor specs.
+RTX 3060 Laptop 6GB,Ampere,GeForce,true,6,3840,192,336,115,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 3070 Laptop 8GB,Ampere,GeForce,true,8,5120,256,448,125,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 3080 Laptop 8GB,Ampere,GeForce,true,8,6144,256,448,150,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 3080 Laptop 16GB,Ampere,GeForce,true,16,6144,256,448,150,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 4060 Laptop 8GB,Ada,GeForce,true,8,3072,128,256,100,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 4070 Laptop 8GB,Ada,GeForce,true,8,4608,128,256,115,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 4080 Laptop 12GB,Ada,GeForce,true,12,7424,192,432,150,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 4090 Laptop 16GB,Ada,GeForce,true,16,9728,256,576,150,yes,Laptop GPU performance varies significantly by configured TGP.
+RTX 5060 Laptop 8GB,Blackwell,GeForce,true,8,3328,128,384,100,yes,Laptop GPU performance varies significantly by configured TGP.; conservative preset.
+RTX 5070 Laptop 8GB,Blackwell,GeForce,true,8,4608,128,448,115,yes,Laptop GPU performance varies significantly by configured TGP.; conservative preset.
+RTX 5070 Ti Laptop 12GB,Blackwell,GeForce,true,12,5888,192,672,140,yes,Laptop GPU performance varies significantly by configured TGP.; conservative preset.
+RTX 5080 Laptop 16GB,Blackwell,GeForce,true,16,7680,256,896,150,yes,Laptop GPU performance varies significantly by configured TGP.; conservative preset.
+RTX 5090 Laptop 24GB,Blackwell,GeForce,true,24,10496,256,896,175,yes,Laptop GPU performance varies significantly by configured TGP.; conservative preset.
