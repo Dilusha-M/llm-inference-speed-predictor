@@ -58,6 +58,14 @@ def load_csv(path: Path, description: str) -> pd.DataFrame:
 def standardize_controlled_xiongjiedai_dataset(
     controlled_xiongjiedai: pd.DataFrame,
 ) -> pd.DataFrame:
+    controlled_xiongjiedai = controlled_xiongjiedai.copy()
+    if "active_parameters_b" not in controlled_xiongjiedai:
+        controlled_xiongjiedai["active_parameters_b"] = controlled_xiongjiedai[
+            "model_size_b"
+        ]
+    if "is_moe" not in controlled_xiongjiedai:
+        controlled_xiongjiedai["is_moe"] = "no"
+
     required_columns = [
         "gpu_name",
         "gpu_generation",
